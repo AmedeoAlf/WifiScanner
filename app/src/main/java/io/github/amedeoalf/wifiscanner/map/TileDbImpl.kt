@@ -12,7 +12,7 @@ import kotlinx.coroutines.coroutineScope
 import java.net.URL
 import java.util.concurrent.ConcurrentHashMap
 
-class TileDbImpl(private val ctx: Context): TileDb {
+class TileDbImpl(private val ctx: Context) : TileDb {
     private val cache = RAMCacheLayer(
         1000,
         CacheDirLayer(
@@ -29,7 +29,15 @@ class TileDbImpl(private val ctx: Context): TileDb {
             return@get it
         }
         return coroutineScope {
-            (getJobs.getOrPut(key) { async { cache.get(key) } }).await()
+            (getJobs.getOrPut(key) {
+                async {
+                    runCatching {
+                        cache.get(key)
+                    }
+                        .onFailure { println("error in get $it") }
+                        .getOrNull()
+                }
+            }).await()
         }
     }
 

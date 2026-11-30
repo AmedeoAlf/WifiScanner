@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -52,7 +53,7 @@ fun ManageNetworksSheet(
                         .clickable(onClick = onClick),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Image(painterResource(icon), "Icon", Modifier.padding(16.dp))
+                    Icon(painterResource(icon), text, Modifier.padding(16.dp))
                     Text(text)
                 }
             }

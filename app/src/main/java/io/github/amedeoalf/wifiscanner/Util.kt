@@ -1,6 +1,11 @@
 package io.github.amedeoalf.wifiscanner
 
+import android.app.Activity
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 
 fun <T, R> onChange(v: MutableState<T>, newVal: T, cb: (T) -> R): R? {
     if (newVal == v.value) return null
@@ -10,3 +15,17 @@ fun <T, R> onChange(v: MutableState<T>, newVal: T, cb: (T) -> R): R? {
 }
 
 fun UInt.roundTo(n: Int) = this / n.toUInt() * n.toUInt()
+
+@Composable
+fun ForceDarkStatusBarIcons() {
+    val view = LocalView.current
+
+    SideEffect {
+        val window = (view.context as Activity).window
+
+        WindowCompat.getInsetsController(
+            window,
+            view
+        ).isAppearanceLightStatusBars = true
+    }
+}
