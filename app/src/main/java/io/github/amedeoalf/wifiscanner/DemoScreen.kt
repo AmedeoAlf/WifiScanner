@@ -4,12 +4,10 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -20,7 +18,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.AndroidPath
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.DrawStyle
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
@@ -28,8 +25,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.github.amedeoalf.wifiscanner.map.Map
 import io.github.amedeoalf.wifiscanner.map.MapState
-import io.github.amedeoalf.wifiscanner.map.toIntOffset
-import java.util.PriorityQueue
 
 
 data class Person(val name: String, @DrawableRes val icon: Int, val pos: Offset)
@@ -56,7 +51,7 @@ fun DemoScreen(
     val places = remember {
         listOf(
             "Aula 155/5-6" to Offset(19050f, 4070.3027f),
-            "Aula 155/4" to Offset(19050f, 5070f),
+            "Aula 155/4" to Offset(19250f, 5200f),
             "Aula 155/2-3" to Offset(19050f, 6070f)
         )
     }
@@ -73,9 +68,9 @@ fun DemoScreen(
             Offset(19600f, 7800f),
             Offset(20076f, 8000f),
             Offset(20069f, 9000f),
-            Offset(20271f, 9700f),
             Offset(20255f, 10000f),
-            Offset(20896f, 10000f)
+            Offset(21500f, 10000f),
+            Offset(21500f, 9000f)
         )
     }
     val edges: Map<Int, List<Int>> = remember {
@@ -146,6 +141,7 @@ fun DemoScreen(
             results,
             {
                 mapState.animateTo(mapState.centerToPosition(results[it].position))
+                mapState.animateZoomTo(1f)
                 computePath(Offset(19116.889f, 4070.3027f), results[it].position)
             },
             Modifier
@@ -153,11 +149,11 @@ fun DemoScreen(
                 .safeDrawingPadding()
                 .padding(5.dp)
         )
-        nodes.forEachIndexed { index, offset ->
-            Text("$index", Modifier.offset {
-                (mapState.worldToScreen(offset)).toIntOffset()
-            })
-        }
+//        nodes.forEachIndexed { index, offset ->
+//            Text("$index", Modifier.offset {
+//                (mapState.worldToScreen(offset)).toIntOffset()
+//            })
+//        }
     }
 }
 
@@ -177,7 +173,12 @@ fun TraversalPath(mapState: MapState, currPath: Path, modifier: Modifier = Modif
     }
 }
 
-fun dfs(graph: Map<Int, List<Int>>, from: Int, to: Int, visited: Set<Int> = emptySet()): List<Int>? {
+fun dfs(
+    graph: Map<Int, List<Int>>,
+    from: Int,
+    to: Int,
+    visited: Set<Int> = emptySet()
+): List<Int>? {
     if (to in graph[from]!!) return listOf(to)
     for (path in graph[from]!!) {
         if (path in visited) continue

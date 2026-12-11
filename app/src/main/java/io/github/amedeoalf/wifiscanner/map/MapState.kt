@@ -1,6 +1,7 @@
 package io.github.amedeoalf.wifiscanner.map
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.AnimationVector2D
 import androidx.compose.animation.core.DecayAnimationSpec
 import androidx.compose.animation.core.VectorConverter
@@ -21,6 +22,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 typealias OffsetAnimatable = Animatable<Offset, AnimationVector2D>
+typealias FloatAnimatable = Animatable<Float, AnimationVector1D>
 
 class MapState(val tileDb: TileDb, initialPosition: Offset, initialZoom: Float) {
     var position by mutableStateOf(initialPosition)
@@ -32,20 +34,28 @@ class MapState(val tileDb: TileDb, initialPosition: Offset, initialZoom: Float) 
 
     var animatedPosition: OffsetAnimatable? = null
         private set
+    var animatedZoom: FloatAnimatable? = null
+        private set
 
-    fun addToPos(offset: Offset) {
+
+    private fun cancelAnimation() {
         animatedPosition?.let {
             position = it.value
             animatedPosition = null
         }
+        animatedZoom?.let {
+            zoom = it.value
+            animatedZoom = null
+        }
+    }
+
+    fun addToPos(offset: Offset) {
+        cancelAnimation()
         position += offset
     }
 
     fun setPos(newPos: Offset) {
-        animatedPosition?.let {
-            position = it.value
-            animatedPosition = null
-        }
+        cancelAnimation()
         position = newPos
     }
 
@@ -56,14 +66,22 @@ class MapState(val tileDb: TileDb, initialPosition: Offset, initialZoom: Float) 
         newPos: Offset,
         onUpdate: OffsetAnimatable.() -> Unit = {}
     ) {
-        animatedPosition?.let {
-            position = it.value
-            animatedPosition = null
-        }
         val anim = Animatable(position, Offset.VectorConverter)
         animatedPosition = anim
         anim.animateTo(newPos) {
             position = value
+            onUpdate()
+        }
+    }
+
+    suspend fun animateZoomTo(
+        newZoom: Float,
+        onUpdate: FloatAnimatable.() -> Unit = {}
+    ) {
+        val anim = Animatable(zoom)
+        animatedZoom = anim
+        anim.animateTo(newZoom) {
+            zoomBy(value / zoom)
             onUpdate()
         }
     }
@@ -73,10 +91,6 @@ class MapState(val tileDb: TileDb, initialPosition: Offset, initialZoom: Float) 
         animationSpec: DecayAnimationSpec<Offset>,
         onUpdate: OffsetAnimatable.() -> Unit = {}
     ) {
-        animatedPosition?.let {
-            position = it.value
-            animatedPosition = null
-        }
         val anim = Animatable(position, Offset.VectorConverter)
         animatedPosition = anim
         anim.animateDecay(initialVelocity, animationSpec) {
