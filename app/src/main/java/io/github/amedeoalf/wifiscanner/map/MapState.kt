@@ -39,14 +39,8 @@ class MapState(val tileDb: TileDb, initialPosition: Offset, initialZoom: Float) 
 
 
     private fun cancelAnimation() {
-        animatedPosition?.let {
-            position = it.value
-            animatedPosition = null
-        }
-        animatedZoom?.let {
-            zoom = it.value
-            animatedZoom = null
-        }
+        animatedPosition = null
+        animatedZoom = null
     }
 
     fun addToPos(offset: Offset) {
@@ -69,9 +63,11 @@ class MapState(val tileDb: TileDb, initialPosition: Offset, initialZoom: Float) 
         val anim = Animatable(position, Offset.VectorConverter)
         animatedPosition = anim
         anim.animateTo(newPos) {
+            if (animatedPosition !== this) return@animateTo
             position = value
             onUpdate()
         }
+        if (animatedPosition === anim) animatedPosition = null
     }
 
     suspend fun animateZoomTo(
@@ -81,9 +77,11 @@ class MapState(val tileDb: TileDb, initialPosition: Offset, initialZoom: Float) 
         val anim = Animatable(zoom)
         animatedZoom = anim
         anim.animateTo(newZoom) {
+            if (animatedZoom !== this) return@animateTo
             zoomBy(value / zoom)
             onUpdate()
         }
+        if (animatedPosition === anim) animatedPosition = null
     }
 
     suspend fun animateDecay(
@@ -94,9 +92,11 @@ class MapState(val tileDb: TileDb, initialPosition: Offset, initialZoom: Float) 
         val anim = Animatable(position, Offset.VectorConverter)
         animatedPosition = anim
         anim.animateDecay(initialVelocity, animationSpec) {
+            if (animatedPosition !== this) return@animateDecay
             position = value
             onUpdate()
         }
+        if (animatedPosition === anim) animatedPosition = null
     }
 
     fun zoomBy(zoomFactor: Float, screenPos: Offset = canvasSize.center) {
