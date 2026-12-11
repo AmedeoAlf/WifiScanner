@@ -38,8 +38,6 @@ import kotlin.math.exp
 
 @Composable
 fun Map(mapState: MapState, modifier: Modifier = Modifier) {
-    val displayPos = remember { Animatable(mapState.position, Offset.VectorConverter) }
-
     val bitmaps = remember { mutableStateListOf<TileReq>() }
     var requestedSize by remember { mutableIntStateOf(0) }
 
@@ -57,9 +55,10 @@ fun Map(mapState: MapState, modifier: Modifier = Modifier) {
     }
 
     LaunchedEffect(didFlick) {
-        if (didFlick) displayPos.animateDecay(velocity, decay) {
-            mapState.setPos(value)
-        }
+        if (didFlick && velocity.getDistanceSquared() > 200f) mapState.animateDecay(
+            velocity,
+            decay
+        )
     }
 
     Canvas(
@@ -81,6 +80,8 @@ fun Map(mapState: MapState, modifier: Modifier = Modifier) {
                                 it != null && event.uptimeMillis - it < 200
                             }
 
+//                        println("lastSwipeZoomTap: $lastSwipeZoomTap, shouldSwipeZoom: $shouldSwipeZoom")
+
                         var justTapped = true
 
                         didFlick = false
@@ -98,6 +99,8 @@ fun Map(mapState: MapState, modifier: Modifier = Modifier) {
                                     continue
                                 } else if (justTapped && change.changedToUp())
                                     lastSwipeZoomTap = change.uptimeMillis
+
+//                                println("justTapped: $justTapped, changedtoup: ${change.changedToUp()}")
                             } else {
                                 shouldSwipeZoom = false
                             }
@@ -146,19 +149,16 @@ fun Map(mapState: MapState, modifier: Modifier = Modifier) {
                                     }
                                 }
                             }
-                            event.changes.maxBy { it.uptimeMillis } // why is this here??
+//                            event.changes.maxBy { it.uptimeMillis } // why is this here??
                             event.changes.forEach { it.consume() }
                         } while (event.changes.any { it.pressed })
                         didFlick = (releaseTime - movementTime) < 20
-                        this@coroutineScope.launch {
-                            displayPos.snapTo(mapState.position)
-                        }
                     }
                 }
             }
     ) {
         bitmaps.forEach {
-            it.draw(this, if (didFlick) displayPos.value else mapState.position, mapState.zoom)
+            it.draw(this, mapState.position, mapState.zoom)
         }
         mapState.setCanvasSizeFrom(this)
     }

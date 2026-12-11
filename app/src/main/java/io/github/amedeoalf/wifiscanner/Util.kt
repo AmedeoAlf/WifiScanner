@@ -29,3 +29,12 @@ fun ForceDarkStatusBarIcons() {
         ).isAppearanceLightStatusBars = true
     }
 }
+
+inline fun <reified T> List<T>.forAllPairs(toRun: (a: T, b: T) -> Unit) {
+    val array = toTypedArray()
+    for (i in array.indices) {
+        for (j in (i + 1)..<array.size) {
+            toRun(array[i], array[j])
+        }
+    }
+}

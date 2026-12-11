@@ -34,6 +34,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import io.github.amedeoalf.wifiscanner.map.Map
+import io.github.amedeoalf.wifiscanner.map.MapState
 import io.github.amedeoalf.wifiscanner.map.TileDbImpl
 import io.github.amedeoalf.wifiscanner.map.rememberMapState
 import io.github.amedeoalf.wifiscanner.ui.theme.WifiScannerTheme
@@ -54,6 +55,10 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        setContent {
+            DemoScreen(MapState(TileDbImpl(this), Offset(5000f, 6000f), 1f))
+        }
+        return
         setContent {
             var gotPerms by remember {
                 mutableStateOf(

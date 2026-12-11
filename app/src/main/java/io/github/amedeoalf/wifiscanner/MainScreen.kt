@@ -1,5 +1,6 @@
 package io.github.amedeoalf.wifiscanner
 
+import android.util.TypedValue
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -9,8 +10,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeContentPadding
 import androidx.compose.foundation.layout.statusBars
@@ -45,9 +48,11 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.tooling.preview.Devices.PIXEL_9
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import io.github.amedeoalf.wifiscanner.map.Map
 import io.github.amedeoalf.wifiscanner.map.MapState
+import io.github.amedeoalf.wifiscanner.map.toIntOffset
 import org.json.JSONObject
 import java.io.File
 
@@ -67,6 +72,15 @@ fun MainScreen(
     val pinPainter = rememberVectorPainter(pinIcon)
 
     var pinPosition by remember { mutableStateOf<Offset?>(null) }
+
+    val people by remember {
+        mutableStateOf(
+            listOf(
+                Offset(5010f, 7020f) to R.drawable.paolo_pfp,
+                Offset(6020f, 7060f) to R.drawable.mauro_pfp
+            )
+        )
+    }
 
     val cleared = remember { mutableStateOf(false) }
 
@@ -123,6 +137,16 @@ fun MainScreen(
                         }
                     }
                 }
+            }
+            people.forEach { (pos, pfp) ->
+                // TODO: implement animation logic here
+                PersonBubble(
+                    pfp, PersonBubbleState() , Modifier
+                        .align(Alignment.TopStart)
+                        .offset {
+                            ((pos - mapState.position) * mapState.zoom).toIntOffset()
+                        }
+                )
             }
             Row(
                 Modifier

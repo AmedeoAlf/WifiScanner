@@ -44,14 +44,16 @@ class WifiScanner(private val ctx: Context) {
     fun getNetworks(): List<ScanResult> = wifiManager.scanResults.map { it.convert(wifiManager) }
 }
 
-fun android.net.wifi.ScanResult.convert(wifiManager: WifiManager) = ScanResult(
-    ssid = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
-        wifiSsid?.bytes?.decodeToString() ?: "" else SSID,
-    absoluteLevel = wifiManager.calculateSignalLevel(level),
-    freq = frequency,
-    estimatedDistance = routerDistance(this),
-    bssid = BSSID
-)
+fun android.net.wifi.ScanResult.convert(wifiManager: WifiManager) =
+    @Suppress("DEPRECATION")
+    ScanResult(
+        ssid = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
+            wifiSsid?.bytes?.decodeToString() ?: "" else SSID,
+        absoluteLevel = wifiManager.calculateSignalLevel(level),
+        freq = frequency,
+        estimatedDistance = routerDistance(this),
+        bssid = BSSID
+    )
 
 data class ScanResult(
     val ssid: String,

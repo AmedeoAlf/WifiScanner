@@ -1,5 +1,9 @@
 package io.github.amedeoalf.wifiscanner.map
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector2D
+import androidx.compose.animation.core.DecayAnimationSpec
+import androidx.compose.animation.core.VectorConverter
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -11,9 +15,12 @@ import androidx.compose.ui.geometry.center
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.platform.LocalResources
 import io.github.amedeoalf.wifiscanner.roundTo
+import io.github.amedeoalf.wifiscanner.toOffset
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+
+typealias OffsetAnimatable = Animatable<Offset, AnimationVector2D>
 
 class MapState(val tileDb: TileDb, initialPosition: Offset, initialZoom: Float) {
     var position by mutableStateOf(initialPosition)
@@ -23,12 +30,58 @@ class MapState(val tileDb: TileDb, initialPosition: Offset, initialZoom: Float) 
     var canvasSize by mutableStateOf(Size.Zero)
         private set
 
+    var animatedPosition: OffsetAnimatable? = null
+        private set
+
     fun addToPos(offset: Offset) {
+        animatedPosition?.let {
+            position = it.value
+            animatedPosition = null
+        }
         position += offset
     }
 
     fun setPos(newPos: Offset) {
+        animatedPosition?.let {
+            position = it.value
+            animatedPosition = null
+        }
         position = newPos
+    }
+
+    fun centerToPosition(center: Offset) = center - canvasSize.toOffset() / 2f / zoom
+
+    suspend fun animateTo(
+        newPos: Offset,
+        onUpdate: OffsetAnimatable.() -> Unit = {}
+    ) {
+        animatedPosition?.let {
+            position = it.value
+            animatedPosition = null
+        }
+        val anim = Animatable(position, Offset.VectorConverter)
+        animatedPosition = anim
+        anim.animateTo(newPos) {
+            position = value
+            onUpdate()
+        }
+    }
+
+    suspend fun animateDecay(
+        initialVelocity: Offset,
+        animationSpec: DecayAnimationSpec<Offset>,
+        onUpdate: OffsetAnimatable.() -> Unit = {}
+    ) {
+        animatedPosition?.let {
+            position = it.value
+            animatedPosition = null
+        }
+        val anim = Animatable(position, Offset.VectorConverter)
+        animatedPosition = anim
+        anim.animateDecay(initialVelocity, animationSpec) {
+            position = value
+            onUpdate()
+        }
     }
 
     fun zoomBy(zoomFactor: Float, screenPos: Offset = canvasSize.center) {
@@ -74,6 +127,7 @@ class MapState(val tileDb: TileDb, initialPosition: Offset, initialZoom: Float) 
     }
 
     companion object {
-        @Composable fun previewMapState() = rememberMapState(DummyTileDb(LocalResources.current))
+        @Composable
+        fun previewMapState() = rememberMapState(DummyTileDb(LocalResources.current))
     }
 }
