@@ -25,6 +25,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.github.amedeoalf.wifiscanner.map.Map
 import io.github.amedeoalf.wifiscanner.map.MapState
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.launch
 
 
 data class Person(val name: String, @DrawableRes val icon: Int, val pos: Offset)
@@ -50,7 +53,7 @@ fun DemoScreen(
     }
     val places = remember {
         listOf(
-            "Aula 155/5-6" to Offset(19050f, 4070.3027f),
+            "Aula 155/5-6" to Offset(19050f, 3900f),
             "Aula 155/4" to Offset(19250f, 5200f),
             "Aula 155/2-3" to Offset(19050f, 6070f)
         )
@@ -62,7 +65,7 @@ fun DemoScreen(
             Offset(19600f, 3900f),
             Offset(19600f, 4700f),
             Offset(18600f, 4700f),
-            Offset(19600f, 5400f),
+            Offset(19600f, 5200f),
             Offset(19600f, 6000f),
             Offset(19600f, 6800f),
             Offset(19600f, 7800f),
@@ -140,9 +143,15 @@ fun DemoScreen(
             },
             results,
             {
-                mapState.animateTo(mapState.centerToPosition(results[it].position))
-                mapState.animateZoomTo(1f)
-                computePath(Offset(19116.889f, 4070.3027f), results[it].position)
+                with(CoroutineScope(currentCoroutineContext())) {
+                    launch { computePath(Offset(19050f, 3700f), results[it].position) }
+                    launch {
+                        mapState.animateTo(
+                            results[it].position,
+                            1f
+                        )
+                    }
+                }
             },
             Modifier
                 .align(Alignment.BottomCenter)

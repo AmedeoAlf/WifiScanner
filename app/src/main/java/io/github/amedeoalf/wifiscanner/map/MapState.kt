@@ -19,6 +19,7 @@ import io.github.amedeoalf.wifiscanner.roundTo
 import io.github.amedeoalf.wifiscanner.toOffset
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.launch
 
 typealias OffsetAnimatable = Animatable<Offset, AnimationVector2D>
@@ -53,35 +54,37 @@ class MapState(val tileDb: TileDb, initialPosition: Offset, initialZoom: Float) 
         position = newPos
     }
 
-    fun centerToPosition(center: Offset) = center - canvasSize.toOffset() / 2f / zoom
+    fun centerToPosition(center: Offset, zoom: Float = this.zoom) = center - canvasSize.toOffset() / 2f / zoom
     fun worldToScreen(world: Offset) = (world - position) * zoom
 
     suspend fun animateTo(
-        newPos: Offset,
-        onUpdate: OffsetAnimatable.() -> Unit = {}
-    ) {
-        val anim = Animatable(position, Offset.VectorConverter)
-        animatedPosition = anim
-        anim.animateTo(newPos) {
-            if (animatedPosition !== this) return@animateTo
-            position = value
-            onUpdate()
-        }
-        if (animatedPosition === anim) animatedPosition = null
-    }
-
-    suspend fun animateZoomTo(
+        newCenter: Offset,
         newZoom: Float,
-        onUpdate: FloatAnimatable.() -> Unit = {}
+        onUpdate: (OffsetAnimatable, FloatAnimatable) -> Unit = { _, _ -> }
     ) {
-        val anim = Animatable(zoom)
-        animatedZoom = anim
-        anim.animateTo(newZoom) {
-            if (animatedZoom !== this) return@animateTo
-            zoomBy(value / zoom)
-            onUpdate()
+        val posAnim = Animatable(position, Offset.VectorConverter)
+        animatedPosition = posAnim
+        val zoomAnim = Animatable(zoom)
+        animatedZoom = zoomAnim
+        val newPos = centerToPosition(newCenter, newZoom)
+        with(CoroutineScope(currentCoroutineContext())) {
+            launch {
+                posAnim.animateTo(newPos) {
+                    if (animatedPosition !== this) return@animateTo
+                    position = value
+                    onUpdate(posAnim, zoomAnim)
+                }
+                if (animatedPosition === posAnim) animatedPosition = null
+            }
+            launch {
+                zoomAnim.animateTo(newZoom) {
+                    if (animatedZoom !== this) return@animateTo
+                    zoom = value
+                    onUpdate(posAnim, zoomAnim)
+                }
+                if (animatedPosition === zoomAnim) animatedPosition = null
+            }
         }
-        if (animatedPosition === anim) animatedPosition = null
     }
 
     suspend fun animateDecay(
