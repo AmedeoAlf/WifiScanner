@@ -16,7 +16,7 @@ class TileDbImpl(private val ctx: Context) : TileDb {
     private val cache = RAMCacheLayer(
         1000,
         CacheDirLayer(
-            NetworkCacheLayer(null) { URL("http://172.24.163.134:3500/${pathOf(it)}") }
+            NetworkCacheLayer(null) { URL("https://schipao.ftp.sh/storage/q155_tiles/${pathOf(it)}") }
         ) { ctx.cacheDir.resolve("tiles/${pathOf(it)}") }) {
         it.let { BitmapFactory.decodeByteArray(it, 0, it.size) }
     }
