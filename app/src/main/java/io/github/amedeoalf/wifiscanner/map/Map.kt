@@ -1,8 +1,6 @@
 package io.github.amedeoalf.wifiscanner.map
 
 import android.view.MotionEvent
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.exponentialDecay
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -33,7 +31,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.github.amedeoalf.wifiscanner.onChange
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.launch
 import kotlin.math.exp
 
 @Composable
@@ -55,7 +52,7 @@ fun Map(mapState: MapState, modifier: Modifier = Modifier) {
     }
 
     LaunchedEffect(didFlick) {
-        if (didFlick && velocity.getDistanceSquared() > 200f) mapState.animateDecay(
+        if (didFlick && velocity.getDistance() > 200f / mapState.zoom) mapState.animateDecay(
             velocity,
             decay
         )
