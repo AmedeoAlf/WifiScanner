@@ -50,6 +50,7 @@ class MapState(val tileDb: TileDb, initialPosition: Offset, initialZoom: Float) 
     }
 
     fun centerToPosition(center: Offset) = center - canvasSize.toOffset() / 2f / zoom
+    fun worldToScreen(world: Offset) = (world - position) * zoom
 
     suspend fun animateTo(
         newPos: Offset,

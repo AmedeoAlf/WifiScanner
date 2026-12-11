@@ -4,10 +4,12 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -26,6 +28,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import io.github.amedeoalf.wifiscanner.map.Map
 import io.github.amedeoalf.wifiscanner.map.MapState
+import io.github.amedeoalf.wifiscanner.map.toIntOffset
+import java.util.PriorityQueue
 
 
 data class Person(val name: String, @DrawableRes val icon: Int, val pos: Offset)
@@ -57,10 +61,64 @@ fun DemoScreen(
         )
     }
 
-    val computedPath = AndroidPath().apply {
-        moveTo(21827.738f, 9243.869f)
-        lineTo(21586.91f, 8822.042f)
-        lineTo(19214.258f, 3325.626f)
+    val nodes = remember {
+        listOf(
+            Offset(20900f, 3900f),
+            Offset(19600f, 3900f),
+            Offset(19600f, 4700f),
+            Offset(18600f, 4700f),
+            Offset(19600f, 5400f),
+            Offset(19600f, 6000f),
+            Offset(19600f, 6800f),
+            Offset(19600f, 7800f),
+            Offset(20076f, 8000f),
+            Offset(20069f, 9000f),
+            Offset(20271f, 9700f),
+            Offset(20255f, 10000f),
+            Offset(20896f, 10000f)
+        )
+    }
+    val edges: Map<Int, List<Int>> = remember {
+        mutableMapOf<Int, MutableList<Int>>().also { edges ->
+            listOf(
+                0 to 1,
+                1 to 2,
+                2 to 3,
+                2 to 4,
+                4 to 5,
+                5 to 6,
+                6 to 7,
+                7 to 8,
+                8 to 9,
+                9 to 10,
+                10 to 11,
+                11 to 12,
+            ).forEach { [a, b] ->
+                edges.getOrPut(a) { mutableListOf() } += b
+                edges.getOrPut(b) { mutableListOf() } += a
+            }
+        }
+    }
+
+    var computedPath by remember { mutableStateOf<Path?>(null) }
+    val computePath = { from: Offset, to: Offset ->
+        val startNode =
+            nodes.map { (it - from).getDistanceSquared() }.withIndex().minBy { it.value }.index
+        val endNode =
+            nodes.map { (it - to).getDistanceSquared() }.withIndex().minBy { it.value }.index
+
+        val path = dfs(edges, startNode, endNode)
+
+        computedPath = if (path == null) null
+        else {
+            AndroidPath().apply {
+                moveTo(from.x, from.y)
+                path.slice(1..<path.size).map { nodes[it] }.forEach {
+                    lineTo(it.x, it.y)
+                }
+                lineTo(to.x, to.y)
+            }
+        }
     }
 
     ForceDarkStatusBarIcons()
@@ -78,7 +136,7 @@ fun DemoScreen(
     }
     Box(Modifier.fillMaxSize()) {
         Map(mapState, Modifier.fillMaxSize())
-        TraversalPath(mapState, computedPath)
+        computedPath?.let { TraversalPath(mapState, it) }
         Bubbles(people, mapState.position, mapState.zoom)
         MySearchBar(
             searchBoxState,
@@ -88,20 +146,24 @@ fun DemoScreen(
             results,
             {
                 mapState.animateTo(mapState.centerToPosition(results[it].position))
+                computePath(Offset(19116.889f, 4070.3027f), results[it].position)
             },
             Modifier
                 .align(Alignment.BottomCenter)
                 .safeDrawingPadding()
                 .padding(5.dp)
         )
+        nodes.forEachIndexed { index, offset ->
+            Text("$index", Modifier.offset {
+                (mapState.worldToScreen(offset)).toIntOffset()
+            })
+        }
     }
 }
 
 @Composable
 @Preview
 fun DemoScreenPreview() = DemoScreen(MapState.previewMapState())
-
-data class ComputedPath(val points: List<Offset>)
 
 @Composable
 fun TraversalPath(mapState: MapState, currPath: Path, modifier: Modifier = Modifier) {
@@ -113,4 +175,14 @@ fun TraversalPath(mapState: MapState, currPath: Path, modifier: Modifier = Modif
             }
         }
     }
+}
+
+fun dfs(graph: Map<Int, List<Int>>, from: Int, to: Int, visited: Set<Int> = emptySet()): List<Int>? {
+    if (to in graph[from]!!) return listOf(to)
+    for (path in graph[from]!!) {
+        if (path in visited) continue
+        val result = dfs(graph, path, to, visited + path) ?: continue
+        return listOf(path) + result
+    }
+    return null
 }
